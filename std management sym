@@ -1,0 +1,349 @@
+index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    header {
+      background: #1e40af;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 950px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 8px #00000010;
+    }
+
+    .stats {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 140px;
+      background: #dbeafe;
+      padding: 18px;
+      border-radius: 10px;
+    }
+
+    .stat h2 {
+      margin: 5px 0;
+      color: #1d4ed8;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    button {
+      padding: 11px 18px;
+      border: none;
+      border-radius: 7px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .delete-btn {
+      background: #dc2626;
+    }
+
+    .delete-btn:hover {
+      background: #b91c1c;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      min-width: 550px;
+    }
+
+    th, td {
+      padding: 13px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    th {
+      background: #eff6ff;
+    }
+
+    .message {
+      margin-top: 12px;
+      color: #166534;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Student Management System</h1>
+    <p>Manage student records easily</p>
+  </header>
+
+  <main>
+
+    <section class="stats">
+      <div class="stat">
+        <p>Total Students</p>
+        <h2 id="total">0</h2>
+      </div>
+
+      <div class="stat">
+        <p>Average Marks</p>
+        <h2 id="average">0</h2>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Add New Student</h2>
+
+      <form id="studentForm">
+        <label for="name">Student Name</label>
+        <input id="name" type="text"
+          placeholder="Enter student name" required>
+
+        <label for="roll">Roll Number</label>
+        <input id="roll" type="text"
+          placeholder="Enter roll number" required>
+
+        <label for="course">Course</label>
+        <input id="course" type="text"
+          placeholder="Enter course" required>
+
+        <label for="marks">Marks (0–100)</label>
+        <input id="marks" type="number"
+          min="0" max="100" step="0.01" required>
+
+        <button type="submit">Add Student</button>
+      </form>
+
+      <p class="message" id="message" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Student Records</h2>
+
+      <input
+        type="search"
+        id="search"
+        placeholder="Search by name or roll number..."
+        aria-label="Search students">
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Roll Number</th>
+              <th>Course</th>
+              <th>Marks</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody id="studentList"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let students = [];
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("students") || "[]"
+      );
+
+      if (Array.isArray(saved)) {
+        students = saved.filter(student =>
+          student &&
+          typeof student.name === "string" &&
+          typeof student.roll === "string" &&
+          typeof student.course === "string" &&
+          Number.isFinite(Number(student.marks)) &&
+          Number(student.marks) >= 0 &&
+          Number(student.marks) <= 100
+        );
+      }
+    } catch {
+      students = [];
+    }
+
+    const form = document.getElementById("studentForm");
+    const list = document.getElementById("studentList");
+    const search = document.getElementById("search");
+    const message = document.getElementById("message");
+
+    function saveStudents() {
+      localStorage.setItem(
+        "students",
+        JSON.stringify(students)
+      );
+    }
+
+    function renderStudents() {
+      list.replaceChildren();
+
+      const query = search.value.trim().toLowerCase();
+
+      const filtered = students.filter(student =>
+        student.name.toLowerCase().includes(query) ||
+        student.roll.toLowerCase().includes(query)
+      );
+
+      filtered.forEach(student => {
+        const row = document.createElement("tr");
+
+        [
+          student.name,
+          student.roll,
+          student.course,
+          student.marks
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        const actionCell = document.createElement("td");
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "delete-btn";
+
+        deleteButton.addEventListener("click", () => {
+          students = students.filter(
+            item => item.id !== student.id
+          );
+
+          saveStudents();
+          renderStudents();
+          message.textContent = "Student deleted successfully!";
+        });
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        list.appendChild(row);
+      });
+
+      if (filtered.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 5;
+        cell.textContent = "No students found.";
+
+        row.appendChild(cell);
+        list.appendChild(row);
+      }
+
+      document.getElementById("total").textContent =
+        students.length;
+
+      const average = students.length
+        ? students.reduce(
+            (sum, student) => sum + Number(student.marks), 0
+          ) / students.length
+        : 0;
+
+      document.getElementById("average").textContent =
+        average.toFixed(2);
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const roll = document.getElementById("roll").value.trim();
+      const course = document.getElementById("course").value.trim();
+      const marks = Number(document.getElementById("marks").value);
+
+      if (!name || !roll || !course ||
+          !Number.isFinite(marks) || marks < 0 || marks > 100) {
+        message.textContent = "Please enter valid student details.";
+        return;
+      }
+
+      const duplicate = students.some(student =>
+        student.roll.toLowerCase() === roll.toLowerCase()
+      );
+
+      if (duplicate) {
+        message.textContent = "This roll number already exists.";
+        return;
+      }
+
+      students.push({
+        id: Date.now().toString() + Math.random().toString(36).slice(2),
+        name,
+        roll,
+        course,
+        marks
+      });
+
+      saveStudents();
+      form.reset();
+      message.textContent = "Student added successfully!";
+      renderStudents();
+    });
+
+    search.addEventListener("input", renderStudents);
+
+    renderStudents();
+  </script>
+
+</body>
+</html>
